@@ -68,7 +68,20 @@ npm install
 npm run dev
 ```
 
-Create a `.env.local` from `.env.example` and provide your own Supabase, Google Gemini, and Lemon Squeezy credentials. The app runs at `http://localhost:3000`.
+Copy `nousmax-app/.env.example` to `nousmax-app/.env.local` and fill in your own Supabase, Google Gemini and Lemon Squeezy credentials. The app runs at `http://localhost:3000`.
+
+```bash
+npm test      # unit tests (generation parsing, usage limits, webhook)
+npm run lint
+```
+
+## Repository layout
+
+| Path | What's there |
+|---|---|
+| `nousmax-app/` | The live Next.js app: pages, API routes, `lib/` logic and tests |
+| `supabase/migrations/` | Database security changes (run in the Supabase SQL editor) |
+| `legacy/studyforge/` | The original Vite prototype, kept for history |
 
 ## About
 

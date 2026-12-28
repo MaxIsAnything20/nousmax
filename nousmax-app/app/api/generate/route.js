@@ -1,21 +1,7 @@
 import { generateStudySet, generateMoreQuiz, generateMoreFlashcards, generateSummaryOnly, generateQuizOnly, generateFlashcardsOnly } from "../../../lib/generate";
 import { createClient } from "@supabase/supabase-js";
 import { FREE_DAILY_GENERATIONS } from "../../../lib/plan";
-
-// Lightweight in-memory per-IP throttle for unauthenticated (guest) requests,
-// to blunt anonymous abuse of the Gemini-backed endpoint. Best-effort: it lives
-// in a single warm serverless instance, not a shared store.
-const GUEST_HITS = new Map();
-const GUEST_WINDOW_MS = 60 * 60 * 1000;
-const GUEST_MAX = 8;
-function guestRateLimited(req) {
-  const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
-  const now = Date.now();
-  const arr = (GUEST_HITS.get(ip) || []).filter((t) => now - t < GUEST_WINDOW_MS);
-  if (arr.length >= GUEST_MAX) { GUEST_HITS.set(ip, arr); return true; }
-  arr.push(now); GUEST_HITS.set(ip, arr);
-  return false;
-}
+import { CAPPED_KINDS, guestLimited, overDailyCap, startOfUtcDay } from "../../../lib/limits";
 
 // POST { text }                                    -> { title, summary[], flashcards[], quiz[] }
 // POST { text, mode:"more-quiz", existing[] }       -> { quiz[] }       (may be empty when exhausted)
@@ -27,11 +13,6 @@ function guestRateLimited(req) {
 function bearer(req) {
   const h = req.headers.get("authorization") || "";
   return h.toLowerCase().indexOf("bearer ") === 0 ? h.slice(7).trim() : "";
-}
-
-function startOfUtcDay() {
-  const d = new Date();
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())).toISOString();
 }
 
 export async function POST(req) {
@@ -77,15 +58,39 @@ export async function POST(req) {
     }
     const pro = plan === "pro";
 
-    if (!user && guestRateLimited(req)) {
+    if (!user && (await guestLimited(req))) {
       return Response.json(
         { error: "You have hit the guest limit for now. Please sign in to keep generating.", limit: true },
         { status: 429 }
       );
     }
 
+    // Free signed-in users: full study sets and "more quiz" top-ups both cost
+    // a Gemini call, so both count toward the same daily cap.
+    const capped = body.mode === "more-quiz" || !body.mode;
+    if (capped && user && !pro && sb) {
+      const { count } = await sb
+        .from("study_events")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .in("kind", CAPPED_KINDS)
+        .gte("created_at", startOfUtcDay());
+      if (overDailyCap(count)) {
+        return Response.json(
+          {
+            error: "You've reached today's free limit of " + FREE_DAILY_GENERATIONS + " generations. Upgrade to Pro for unlimited generations.",
+            limit: true,
+          },
+          { status: 429 }
+        );
+      }
+    }
+
     if (body.mode === "more-quiz") {
       const quiz = await generateMoreQuiz(text.slice(0, 12000), body.existing || [], key);
+      if (user && sb) {
+        try { await sb.from("study_events").insert({ user_id: user.id, kind: "more-quiz" }); } catch (e) {}
+      }
       return Response.json({ quiz });
     }
 
@@ -98,25 +103,6 @@ export async function POST(req) {
       }
       const flashcards = await generateMoreFlashcards(text.slice(0, 12000), body.existing || [], key);
       return Response.json({ flashcards });
-    }
-
-    // Main generation — enforce the daily cap for signed-in free users.
-    if (user && !pro && sb) {
-      const { count } = await sb
-        .from("study_events")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", user.id)
-        .eq("kind", "generate")
-        .gte("created_at", startOfUtcDay());
-      if (typeof count === "number" && count >= FREE_DAILY_GENERATIONS) {
-        return Response.json(
-          {
-            error: "You've reached today's free limit of " + FREE_DAILY_GENERATIONS + " study sets. Upgrade to Pro for unlimited generations.",
-            limit: true,
-          },
-          { status: 429 }
-        );
-      }
     }
 
     const only = body.only;

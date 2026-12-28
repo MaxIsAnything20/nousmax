@@ -127,12 +127,12 @@ export default function Pricing() {
 
         {!configured && (
           <p className="sub" style={{ textAlign: "center", fontSize: 13, marginTop: 18 }}>
-            Checkout isn't wired up yet — add your Lemon Squeezy links to finish setup.
+            Checkout isn&apos;t wired up yet — add your Lemon Squeezy links to finish setup.
           </p>
         )}
         {isPro && (
           <p className="sub" style={{ textAlign: "center", fontSize: 14, marginTop: 18 }}>
-            You're on <b>Pro</b> 🎉 Thanks for supporting NousMax.
+            You&apos;re on <b>Pro</b> 🎉 Thanks for supporting NousMax.
           </p>
         )}
 
