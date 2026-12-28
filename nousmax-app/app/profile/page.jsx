@@ -271,7 +271,7 @@ export default function Profile() {
 
       <div className="wrap">
         {!supabaseConfigured && (
-          <div className="panel">Accounts aren't set up yet. Add your Supabase keys to enable profiles.</div>
+          <div className="panel">Accounts aren&apos;t set up yet. Add your Supabase keys to enable profiles.</div>
         )}
 
         {supabaseConfigured && ready && !session && (

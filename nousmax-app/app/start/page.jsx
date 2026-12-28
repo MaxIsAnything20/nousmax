@@ -82,7 +82,7 @@ export default function Start() {
         {session ? (
           <>
             <h1 className="display">Welcome back</h1>
-            <p className="startsub">You're signed in. Jump back into studying.</p>
+            <p className="startsub">You&apos;re signed in. Jump back into studying.</p>
             <div className="startform">
               <button className="startbtn primary" onClick={guest}>Continue as {session.user.email}</button>
             </div>
@@ -125,7 +125,7 @@ export default function Start() {
           </>
         )}
 
-        <p className="startfine">Guests can build study sets but can't save them to a library.</p>
+        <p className="startfine">Guests can build study sets but can&apos;t save them to a library.</p>
       </div>
     </div>
   );

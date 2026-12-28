@@ -161,7 +161,7 @@ function UpgradeSource({ kind, onPaste }) {  return (    <div className="upgrade
 
       {ended && atLast && (
         <div className="quiz-end">
-          You've reached the end of the questions from these notes. You answered {correctCount} of {answeredCount} correctly.
+          You&apos;ve reached the end of the questions from these notes. You answered {correctCount} of {answeredCount} correctly.
         </div>
       )}
 
@@ -252,7 +252,7 @@ function FlashcardDeck({ cards, sourceText }) {
 
       {moreErr && <div className="err" style={{ marginTop: 12 }}>{moreErr}</div>}
       {ended && atLast && (
-        <div className="quiz-end">You've reached the end of the cards from these notes — {list.length} in total. Use Prev to review them again.</div>
+        <div className="quiz-end">You&apos;ve reached the end of the cards from these notes — {list.length} in total. Use Prev to review them again.</div>
       )}
 
       <div className="quiz-nav">
