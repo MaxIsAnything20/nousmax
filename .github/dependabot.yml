@@ -5,6 +5,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Major upgrades (React 19, Next 16) need hands-on migration work, so only
+    # minor and patch updates are proposed automatically. Security fixes still
+    # arrive through Dependabot security updates and the weekly OSV scan.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       dev-dependencies:
         dependency-type: development
