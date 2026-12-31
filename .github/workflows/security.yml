@@ -50,7 +50,7 @@ jobs:
           nousmax-app supabase
       - name: Check the custom rules still catch known-bad code
         run: |
-          count=$(semgrep scan --config .semgrep/nousmax.yml --metrics=off --json --no-git-ignore .semgrep/tests \
+          count=$(semgrep scan --config .semgrep/nousmax.yml --metrics=off --json semgrep-fixtures \
             | python3 -c "import json,sys; print(len(json.load(sys.stdin)['results']))")
           echo "custom rules matched $count of 4 known-bad examples"
           test "$count" -eq 4
