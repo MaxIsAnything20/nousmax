@@ -2,6 +2,7 @@ import { generateStudySet, generateMoreQuiz, generateMoreFlashcards, generateSum
 import { createClient } from "@supabase/supabase-js";
 import { FREE_DAILY_GENERATIONS } from "../../../lib/plan";
 import { CAPPED_KINDS, guestLimited, overDailyCap, startOfUtcDay } from "../../../lib/limits";
+import { UnsafeOutputError } from "../../../lib/promptSafety";
 
 // POST { text }                                    -> { title, summary[], flashcards[], quiz[] }
 // POST { text, mode:"more-quiz", existing[] }       -> { quiz[] }       (may be empty when exhausted)
@@ -121,6 +122,12 @@ export async function POST(req) {
 
     return Response.json(set);
   } catch (e) {
+    if (e instanceof UnsafeOutputError) {
+      // Likely a prompt-injection attempt in the notes. Log what tripped the
+      // guard server-side; tell the user only that it failed a safety check.
+      console.warn("generate blocked by output guard:", e.problems);
+      return Response.json({ error: "The generated study set failed a safety check. Please try again." }, { status: 422 });
+    }
     console.error("generate error:", e);
     return Response.json({ error: "Generation failed. Please try again." }, { status: 500 });
   }

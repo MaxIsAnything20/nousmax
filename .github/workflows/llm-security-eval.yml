@@ -1,0 +1,41 @@
+name: LLM security eval (live)
+
+# Runs the 50-attack prompt-injection corpus against the real Gemini model,
+# before and after the defenses. Manual (and monthly) because it uses API quota.
+# Requires a repository secret named GEMINI_API_KEY.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Run only the first N attacks (blank = all 50)"
+        required: false
+  schedule:
+    - cron: "23 7 1 * *"
+
+permissions:
+  contents: read
+
+jobs:
+  live-eval:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nousmax-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: nousmax-app/package-lock.json
+      - run: npm ci
+      - name: Run live evaluation
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          LIMIT: ${{ github.event.inputs.limit }}
+        run: npm run security:live
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-eval-results
+          path: nousmax-app/security/live-eval-results.md

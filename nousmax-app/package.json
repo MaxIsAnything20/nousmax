@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "security:report": "node --no-warnings scripts/injection-report.mjs",
+    "security:live": "node --no-warnings scripts/live-injection-eval.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
