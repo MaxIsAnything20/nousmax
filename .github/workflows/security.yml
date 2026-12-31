@@ -1,0 +1,90 @@
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Weekly re-scan so newly published CVEs are caught even without new commits
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # scan the full history, not just the latest commit
+      - name: Install gitleaks
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz \
+            | tar -xz gitleaks
+      - name: Scan git history for secrets
+        run: ./gitleaks git . --redact --no-banner --exit-code 1
+
+  sast:
+    name: Static analysis (Semgrep)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Semgrep
+        run: >
+          semgrep scan
+          --config p/javascript
+          --config p/typescript
+          --config p/react
+          --config p/nextjs
+          --config p/secrets
+          --config p/owasp-top-ten
+          --config .semgrep/nousmax.yml
+          --metrics=off
+          --error
+          nousmax-app supabase
+      - name: Check the custom rules still catch known-bad code
+        run: |
+          count=$(semgrep scan --config .semgrep/nousmax.yml --metrics=off --json semgrep-fixtures \
+            | python3 -c "import json,sys; print(len(json.load(sys.stdin)['results']))")
+          echo "custom rules matched $count of 4 known-bad examples"
+          test "$count" -eq 4
+
+  dependencies:
+    name: Dependency scan (OSV + npm audit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nousmax-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: npm audit (production dependencies, high and above)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Install OSV-Scanner
+        run: |
+          curl -sSL -o osv-scanner https://github.com/google/osv-scanner/releases/download/v1.9.2/osv-scanner_linux_amd64
+          chmod +x osv-scanner
+      - name: Scan lockfile against the OSV database
+        run: ./osv-scanner --lockfile package-lock.json
+
+  dependency-review:
+    name: Dependency review (PRs)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: on-failure

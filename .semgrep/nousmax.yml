@@ -1,0 +1,51 @@
+rules:
+  # The service-role key bypasses row-level security. It must only ever be read
+  # in server code (API routes), never in a client component or NEXT_PUBLIC_ var.
+  - id: nousmax-service-role-key-in-client
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      SUPABASE_SERVICE_ROLE_KEY is read in a client component. This key bypasses
+      row-level security and must stay on the server.
+    patterns:
+      - pattern-inside: |
+          "use client";
+          ...
+      - pattern: process.env.SUPABASE_SERVICE_ROLE_KEY
+
+  - id: nousmax-service-role-key-public-env
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: The service-role key must never be exposed through a NEXT_PUBLIC_ variable.
+    pattern-regex: NEXT_PUBLIC_[A-Z_]*SERVICE_ROLE
+
+  # Webhook signatures must be compared in constant time (crypto.timingSafeEqual).
+  - id: nousmax-non-constant-time-signature-compare
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Signature compared with ===/!==. Use crypto.timingSafeEqual so the check
+      does not leak timing information.
+    patterns:
+      - pattern-either:
+          - pattern: $SIG === $X
+          - pattern: $X === $SIG
+          - pattern: $SIG !== $X
+          - pattern: $X !== $SIG
+      - metavariable-regex:
+          metavariable: $SIG
+          regex: ^[\w$.]*([Ss]ignature|[Hh]mac|HMAC|[Dd]igest)[\w$]*$
+
+  # API routes must not send internal error details to the browser.
+  - id: nousmax-error-details-in-response
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      An error's message or stack is returned to the client. Log it server-side
+      and return a generic message instead.
+    pattern-either:
+      - pattern: 'Response.json({..., error: $E.message, ...}, ...)'
+      - pattern: 'Response.json({..., error: $E.stack, ...}, ...)'
+      - pattern: 'NextResponse.json({..., error: $E.message, ...}, ...)'
+      - pattern: 'NextResponse.json({..., error: $E.stack, ...}, ...)'
+      - pattern: 'new Response($E.stack, ...)'
