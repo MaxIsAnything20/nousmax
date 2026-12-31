@@ -12,7 +12,7 @@
     "security:live": "node --no-warnings scripts/live-injection-eval.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.45.4",
+    "@supabase/supabase-js": "^2.121.0",
     "next": "^15.5.31",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
