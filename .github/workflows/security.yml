@@ -88,3 +88,20 @@ jobs:
         with:
           fail-on-severity: high
           comment-summary-in-pr: on-failure
+
+  prompt-injection:
+    name: Prompt-injection structure check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nousmax-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: nousmax-app/package-lock.json
+      - run: npm ci
+      - name: No attack in the corpus may reach the instruction part of a prompt
+        run: npm run security:report
