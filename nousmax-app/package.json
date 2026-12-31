@@ -16,8 +16,8 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "eslint": "^8.57.1",
-    "eslint-config-next": "^15.5.31",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "^16.5.3",
     "vitest": "^5.1.2"
   },
   "overrides": {
